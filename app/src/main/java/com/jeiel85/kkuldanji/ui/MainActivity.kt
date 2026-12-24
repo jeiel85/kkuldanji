@@ -156,6 +156,7 @@ private fun Play(hive: Hive, sound: Sound, soundOn: Boolean, setSound: () -> Uni
         val frame = remember(w, h, head, foot) { Frame(area) }
         // A touch and the loop of frames always ask for the meadow as it lies now, also after the window was turned.
         val board by androidx.compose.runtime.rememberUpdatedState(frame)
+        val room by androidx.compose.runtime.rememberUpdatedState(Size(w, h))
         val tick = version
         val flowers = if (tick >= 0) minOf(4 + hive.level(Care.BLOOMS), SPOTS.size) else 0
         // Flowers farther up the meadow are drawn first, so that nearer ones stand before them.
@@ -205,7 +206,7 @@ private fun Play(hive: Hive, sound: Sound, soundOn: Boolean, setSound: () -> Uni
                 // A jar is told to be full once the last of the honey has run into it.
                 if (!finished && hive.full && stream[0] <= .3f) { finished = true; sound.bowl(); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
                 motes.removeAll { m -> m.at += m.speed * dt; m.life -= dt * .14f; m.life <= 0 }
-                if (finished && motes.size < 22 && Random.nextFloat() < dt * 4) motes += Mote(Offset(Random.nextFloat() * w, -8 * px + Random.nextFloat() * h * .3f), Offset((Random.nextFloat() - .5f) * 26 * px, (16 + Random.nextFloat() * 22) * px), 1f, (2.5f + Random.nextFloat() * 2.5f) * px, Random.nextFloat() * 6f, Random.nextInt(3))
+                if (finished && motes.size < 22 && Random.nextFloat() < dt * 4) motes += Mote(Offset(Random.nextFloat() * room.width, -8 * px + Random.nextFloat() * room.height * .3f), Offset((Random.nextFloat() - .5f) * 26 * px, (16 + Random.nextFloat() * 22) * px), 1f, (2.5f + Random.nextFloat() * 2.5f) * px, Random.nextFloat() * 6f, Random.nextInt(3))
                 // Bees are always on the wing: every frame is drawn.
                 time += dt
             }
@@ -234,15 +235,15 @@ private fun Play(hive: Hive, sound: Sound, soundOn: Boolean, setSound: () -> Uni
             for (m in motes) { val a = (m.life * 3).coerceAtMost(1f); drawCircle(listOf(GOLD, kind.petal, Color.White)[m.hue].copy(alpha = .85f * a), m.size * (.8f + .2f * sin(time * 3f + m.beat)), m.at + Offset(sin(time * 1.2f + m.beat) * 6 * px, 0f)) }
         }
         // The meadow as a screen reader meets it: the jar and the honey in a sentence, where a double tap shakes a flower. It is said anew after every doing and now and then, not with every drop.
-        val saying = if (told >= 0 && tick >= 0) "${jar}번째 단지 ${name}, 꿀 ${drops(hive.honey)}방울, 1초에 ${pace(hive.rate)}방울, 단지에 ${drops(hive.poured)}방울, ${drops(hive.need)}방울이면 가득" + (if (finished) ", 가득 참" else "") else ""
+        val saying = remember(told, tick, finished) { "${jar}번째 단지 ${name}, 꿀 ${drops(hive.honey)}방울, 1초에 ${pace(hive.rate)}방울, 단지에 ${drops(hive.poured)}방울, ${drops(hive.need)}방울이면 가득" + if (finished) ", 가득 참" else "" }
         val open = !finished
         Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset { IntOffset(area.left.roundToInt(), area.top.roundToInt()) }.size((area.width / px).dp, (area.height / px).dp).semantics {
             contentDescription = saying
             if (open) onClick("꽃 흔들기") { shake(null); true }
         })
         Column(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset { IntOffset(area.left.roundToInt(), area.top.roundToInt()) }.widthIn(min = (area.width / px).dp, max = (area.width / px).dp).padding(top = 6.dp, start = 12.dp, end = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // The number runs with the bees; a screen reader is told it in the sentence above instead.
-            Text("꿀 ${shown}방울", Modifier.clearAndSetSemantics { }, color = field.ink, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            // The number runs with the bees. It is read where it is written and nowhere else, so that a new drop writes the number anew and not the whole screen.
+            Counter({ shown }, field.ink)
             Text(if (tick >= 0) "1초에 ${pace(hive.rate)}방울 · 벌 ${hive.bees}마리" else "", color = field.ink, fontSize = 14.sp, lineHeight = 19.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             back?.let { g ->
                 Text("자리를 비운 동안\n꿀 ${drops(g.drops)}방울이 모였어요" + if (g.cut) "\n벌집이 가득 차서 ${hive.away / 3600}시간 치만 모였어요" else "",
@@ -286,10 +287,16 @@ private fun Offer(title: String, line: String, said: String, can: Boolean, field
         colors = ButtonDefaults.buttonColors(containerColor = ACCENT, contentColor = BROWN, disabledContainerColor = field.ink.copy(alpha = .07f), disabledContentColor = field.ink.copy(alpha = .62f)),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
         Column(Modifier.fillMaxWidth()) {
-            Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(line, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            // Two lines each: large type or a narrow column would otherwise cut off the price at the end.
+            Text(title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            Text(line, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
+
+/** The honey in hand, in large figures. A screen reader is told it in the sentence of the meadow instead, which changes far less often. */
+@Composable
+private fun Counter(told: () -> String, ink: Color) =
+    Text("꿀 ${told()}방울", Modifier.clearAndSetSemantics { }, color = ink, fontSize = 30.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
 
 @Composable
 private fun Tool(icon: ImageVector, name: String, ink: Color, onClick: () -> Unit) = IconButton(onClick) { Icon(icon, name, tint = ink) }
