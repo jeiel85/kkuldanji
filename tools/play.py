@@ -36,7 +36,11 @@ def check(ok, what, seconds=6):
         while not good and time.time() < end: time.sleep(.5); good = ok()
         ok = good
     print("ok" if ok else "FAILED", what, flush=True)
-    if not ok: shot("failed"); raise SystemExit(what)
+    if not ok:
+        # What the screen reader's tree held at that moment, for whoever reads the log: every described thing, and whether it can be pressed.
+        shot("failed"); xml = screen(); (OUT / "failed.xml").write_text(xml, "utf-8")
+        print("on the screen:", [f"{d} ({'on' if e == 'true' else 'off'})" for d, e in re.findall(r'content-desc="([^"]+)"[^>]*?enabled="(true|false)"', xml)][:40], flush=True)
+        raise SystemExit(what)
 def wait(f, seconds=4):
     """What f gives, asked again for a few seconds while it gives nothing: the save and the screen reader's tree both lag a little behind a touch."""
     end = time.time() + seconds; v = f()
@@ -98,7 +102,7 @@ def away(xml):
 settle(); start(fresh=True)
 shot("1-start")
 s = wait(state, 10); check(s and s["jar"] == 1 and s["bees"] == 1 and s["poured"] == 0 and s["honey"] < 6, "a new hive: one bee, an empty jar, hardly a drop of honey")
-meadow = node("1번째 단지 "); check(meadow and "아카시아꿀" in meadow["says"] and "200방울이면 가득" in meadow["says"], f"the meadow tells a screen reader of the jar and the honey: {meadow and meadow['says']}")
+meadow = wait(lambda: node("1번째 단지 "), 8); check(meadow and "아카시아꿀" in meadow["says"] and "200방울이면 가득" in meadow["says"], f"the meadow tells a screen reader of the jar and the honey: {meadow and meadow['says']}")
 # Ten taps on the meadow: a drop from each flower shaken, on top of what the bee brings in by the clock.
 a = state()
 for _ in range(10): tap(meadow["at"])
@@ -107,7 +111,7 @@ shaken = b["honey"] - a["honey"] - rate(a) * (b["clock"] - a["clock"]) / 1000
 check(abs(shaken - round(shaken)) < .05 and 8 <= round(shaken) <= 10, f"ten taps gave {round(shaken)} drops, one a flower, beside what one bee brought in {(b['clock'] - a['clock']) / 1000:.0f} s"); shot("2-shaken")
 while not (node("벌 늘리기") or {"on": False})["on"] and state()["honey"] < 14: tap(meadow["at"])
 bee = ready("벌 늘리기"); check(bee and "지금 1마리, 값 꿀 10방울" in bee["says"], f"a second bee can be paid for: {bee and bee['says']}")
-bloom = node("꽃 가꾸기"); check(bloom and not bloom["on"] and "값 꿀 60방울" in bloom["says"], "richer flowers cost 60 drops and cannot be paid for yet")
+bloom = wait(lambda: node("꽃 가꾸기"), 8); check(bloom and not bloom["on"] and "값 꿀 60방울" in bloom["says"], "richer flowers cost 60 drops and cannot be paid for yet")
 tap(bloom["at"]); time.sleep(1); check(state()["blooms"] == 0, "a press on what cannot be paid for buys nothing")
 c = state(); tap(bee["at"]); check(lambda: state()["bees"] == 2, "a press bought a second bee", 8); d = state(); dt = (d["clock"] - c["clock"]) / 1000
 check(c["honey"] - 10 + rate(c) * dt - .5 <= d["honey"] <= c["honey"] - 10 + rate(d) * dt + .5, f"ten drops were paid for it: {c['honey']:.1f} in hand before, {d['honey']:.1f} after {dt:.0f} s")
@@ -145,7 +149,7 @@ for size in ("2400x1080", "1080x420", "420x1080"):  # a phone on its side, and a
     if size == "2400x1080":
         # On its side the buttons stand beside the meadow: they still buy, and the meadow still gives.
         n = ready("벌 늘리기"); check(n is not None, "on its side a bee can still be paid for"); tap(n["at"]); check(lambda: state()["bees"] == 13, "and a press bought it", 8)
-        m = node("5번째 단지 "); f = state(); tap(m["at"]); check(lambda: state()["honey"] - f["honey"] >= 40, "a tap on the meadow shook a flower", 8); shot("size-2400x1080-bought")
+        m = wait(lambda: node("5번째 단지 "), 8); f = state(); tap(m["at"]); check(lambda: state()["honey"] - f["honey"] >= 40, "a tap on the meadow shook a flower", 8); shot("size-2400x1080-bought")
     sw, shh = map(int, size.split("x"))
     for x, y in ((.3, .6), (.7, .8), (.5, .5), (.2, .5)): tap((x * sw, y * shh))
 sh("wm size reset"); time.sleep(3); start(rich())

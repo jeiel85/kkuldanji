@@ -39,3 +39,8 @@ python tools/play.py <debug.apk> <release.apk> out   # 에뮬레이터에서 눌
 ```
 
 `tools/play.py`는 게임이 써 둔 벌집을 읽어, 두 저장 사이에 벌들이 가져왔어야 할 꿀을 따로 셈해 맞춰 봅니다. 한 시간·열 시간 전에 써 둔 벌집으로 시작해 "자리를 비운 동안" 알림도 확인합니다.
+
+## 그림
+
+- 앱 아이콘은 `art/icon-1024.png`(Codex 이미지 생성으로 그린 원본)를 `res/drawable-nodpi/ic_art.webp`로 맞춰 넣은 것입니다. 벡터 `ic_fg.xml`은 테마 아이콘(단색)용으로 남겨 두었습니다.
+- 게임 안의 그림은 코드로 그립니다(`ui/Draw.kt`).

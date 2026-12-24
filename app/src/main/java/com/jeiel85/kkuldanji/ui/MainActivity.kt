@@ -110,7 +110,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("벌들도 잠깐 쉬어 가요.", "한 방울씩 모여 한 단지가 됐어요.", "꽃이 있는 곳에 꿀이 있어요.", "오늘 모은 달콤함이에요.", "천천히 모아도 단지는 차요.")
 private val ACCENT = Color(0xFFF4CE6A)
 private val BROWN = Color(0xFF3A2A12)
 
@@ -273,7 +272,7 @@ private fun Play(hive: Hive, sound: Sound, soundOn: Boolean, setSound: () -> Uni
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).padding(top = if (h / px >= 320) (top / px).dp else 0.dp).fillMaxWidth(side), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.onSizeChanged { if (!wide) foot = it.height }.verticalScroll(rememberScrollState()).background(field.ground.copy(alpha = .94f)).padding(24.dp)) {
                 Text("$name 한 단지를\n가득 채웠어요", color = field.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text("단지를 채울 때마다 벌들이 꿀을 15%씩 더 모아 와요. " + WORDS[jar % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = field.ink, fontSize = 16.sp)
+                Text("단지를 채울 때마다 벌들이 꿀을 15%씩 더 모아 와요.", Modifier.padding(top = 8.dp, bottom = 20.dp), color = field.ink, fontSize = 16.sp)
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(field.ink, field.ground)) { Text("다음 단지로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
